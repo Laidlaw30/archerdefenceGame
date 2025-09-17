@@ -1,0 +1,39 @@
+<!-- General CSS for the game -->
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #e0f7fa; /* Light blue background */
+  font-family: 'Arial', sans-serif;
+}
+
+canvas {
+  display: block;
+  margin: 0 auto;
+  background-color: #44b4c3; /* Slightly darker blue for the canvas */
+  border: 2px solid #000; /* Black border around the canvas */
+}
+
+#gameContainer {
+  text-align: center;
+  margin-top: 20px;
+}
+
+h1 {
+  color: #004d40; /* Dark green for the title */
+  text-align: center;
+    margin: 20px 0;
+    font-size: 32px;
+    font-family: 'Verdana', sans-serif;
+    text-shadow: 2px 2px #a7ffeb; /* Light shadow for better visibility */
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+p {
+  color: #00695c; /* Teal color for paragraphs */
+  font-size: 16px;
+  margin: 10px;
+    text-align: center;
+    font-family: 'Verdana', sans-serif;
+}

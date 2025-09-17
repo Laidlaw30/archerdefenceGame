@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name ="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel = "stylesheet" href = "game-styling.css">
+  <title>Archer Defence Game</title>
+  <style>
+    
+    body {
+      margin: 0; /* remove default margin */
+      overflow: hidden; /* optional: hide scrollbars */
+      background-color: rgb(165, 202, 63); /* just to see the edges */
+
+    }
+
+    canvas {
+      display: block;  /* removes inline gap */
+      width: 100vw;    /* 100% of viewport width */
+      height: 50vh;    /* 50% of viewport height */
+      border: 2px solid black; /* just to see the edges */
+      background: rgb(179, 110, 110); /* just to make it visible */
+    }
+  </style>
+</head>
+<script src="Game Assets.js"></script>
+<script src="Enemy-assets.js"></script>
+<body>
+  <h1>Archer Defence Game</h1>
+  <p>Welcome to the Archer Defence Game! Defend your castle from incoming enemies by shooting arrows at them.</p>
+  <p>Auto-shooting tower-defence style game. Earn points each round and upgrade your weapon. Survive as long as you can!</p>
+
+  <!-- 👇 This is where the canvas should be -->
+  <canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// --- Resize canvas to match window ---
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight / 2;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+// --- Load archer image ---
+const archerImg = new Image();
+archerImg.src = "archer.jpg"; // image file
+
+// --- Archer position and size ---
+const archer = {
+  x: 0,           // left edge
+  y: 200,         // vertical position (can adjust dynamically)
+  width: 100,
+  height: 100
+};
+
+// --- Function to create a new arrow from the template ---
+function createArrow() {
+  return {
+    ...Arrow,               // copy properties from Arrow template
+    x: archer.x + archer.width,   // start just to the right of archer
+    y: archer.y + archer.height / 2, // middle of archer vertically
+    distanceTravelled: 0
+  };
+}
+
+// --- Array to store arrows ---
+let arrows = [createArrow()]; // start with one arrow
+
+function updateArrow(arrow) {
+  arrow.x += arrow.vx;     // move right
+  arrow.y += arrow.vy;     // move vertically
+  arrow.vy += arrow.gravity; // gravity accelerates downward
+  arrow.distanceTravelled += arrow.vx;
+
+  // reset arrow if it goes beyond range or canvas bottom
+  if (arrow.distanceTravelled >= arrow.range || arrow.y > canvas.height) {
+    arrow.x = archer.x + archer.width;
+    arrow.y = archer.y + archer.height / 2;
+    arrow.vy = -5;           // reset vertical speed
+    arrow.distanceTravelled = 0;
+  }
+  
+}
+
+// --- Draw arrow ---
+function drawArrow(ctx, arrow) {
+  ctx.save();
+  ctx.translate(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
+  const angle = Math.atan2(arrow.vy, arrow.vx); // angle based on velocity, Math.atan2 for correct quadrant, quadrant is a mathematical term for the four sections of a coordinate plane
+  ctx.rotate(angle);
+
+  // draw shaft
+  ctx.fillStyle = "brown";
+  ctx.fillRect(-arrow.width/2, -arrow.height/2, arrow.width, arrow.height);
+
+  // arrowhead
+  ctx.fillStyle = "gray";
+  ctx.beginPath();
+  ctx.moveTo(arrow.width/2, 0);
+  ctx.lineTo(arrow.width/2 + 10, -arrow.height);
+  ctx.lineTo(arrow.width/2 + 10, arrow.height);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// --- Load zombie image ---
+const zombieBasicImg = new Image();
+zombieBasicImg.src = "zombieBasic.jpg"; // path to image
+
+// --- zombieBasic position and size ---
+const zombieBasic = {
+  x: canvas.width, // start on the right edge
+  y: 200,          // vertical position
+  width: 100,
+  height: 100,
+  vx: -1           // negative speed moves left
+};
+
+// --- Update zombie position ---
+function updateZombie(zombie) {
+  zombie.x += zombie.vx; // move left
+}
+
+// --- Draw zombie ---
+function drawZombie(ctx, zombie) {
+  if (zombieBasicImg.complete) {
+    ctx.drawImage(zombieBasicImg, zombie.x, zombie.y, zombie.width, zombie.height);
+  } else {
+    // fallback if image hasn't loaded yet
+    ctx.fillStyle = "green";
+    ctx.fillRect(zombie.x, zombie.y, zombie.width, zombie.height);
+  }
+}
+
+// Arrow template should already have these properties
+// Arrow example from Game Assets.js:
+// const Arrow = { x, y, width, height, vx, vy, gravity, damage }
+
+// --- Collision Detection Function ---
+function checkCollision(rect1, rect2) {
+  // Simple Axis-Aligned Bounding Box collision
+  return (
+    rect1.x < rect2.x + rect2.width &&
+    rect1.x + rect1.width > rect2.x &&
+    rect1.y < rect2.y + rect2.height &&
+    rect1.y + rect1.height > rect2.y
+  );
+}
+
+
+
+
+// --- Globals ---
+let lastArrowTime = Date.now(); // Keep outside gameLoop
+const autofireDelay = 2000;     // 2 seconds between arrows
+
+// --- Main game loop ---
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height); // clear canvas
+
+  // draw archer
+  if (archerImg.complete) {
+    ctx.drawImage(archerImg, archer.x, archer.y, archer.width, archer.height);
+  }
+
+  // --- Update + Draw Arrows ---
+  arrows.forEach((arrow, arrowIndex) => {
+    updateArrow(arrow);      // move arrow
+    drawArrow(ctx, arrow);   // render arrow
+
+    // --- Check collision with zombie ---
+    if (checkCollision(arrow, zombieBasic)) {
+      zombieBasic.health -= arrow.damage; // reduce zombie health
+      arrows.splice(arrowIndex, 1);       // remove arrow on hit
+      console.log(`Zombie hit! Health: ${zombieBasic.health}`);
+    }
+  });
+
+  // --- Autofire arrows ---
+  if (Date.now() - lastArrowTime >= autofireDelay) {
+    arrows.push(createArrow());
+    lastArrowTime = Date.now();
+  }
+
+  // --- Update + Draw zombie ---
+  updateZombie(zombieBasic);
+  drawZombie(ctx, zombieBasic);
+
+  // --- Check if zombie is dead ---
+  if (zombieBasic.health <= 0) {
+    console.log("Zombie defeated!");
+    zombieBasic.x = canvas.width;
+    zombieBasic.health = 50;
+  }
+
+  requestAnimationFrame(gameLoop); // loop
+}
+
+// Start loop after image loads
+archerImg.onload = gameLoop;
+</script>
+  <!-- JS should be separate -->
+  <script src="archer_defence_game.js"></script>
+</body>
+</html>
